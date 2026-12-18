@@ -800,5 +800,93 @@
       "auditRef"
     ],
     "routes": []
+  },
+  {
+    "module": "lib/api/privacy-requests.ts",
+    "schema": "PrivacyRequestListResponse",
+    "required": [
+      "userId",
+      "requests",
+      "identityConfirmation",
+      "auditRef"
+    ],
+    "routes": [
+      "GET /privacy/requests"
+    ]
+  },
+  {
+    "module": "lib/api/privacy-requests.ts",
+    "schema": "PrivacyRequestRecord",
+    "required": [
+      "id",
+      "userId",
+      "type",
+      "status",
+      "submittedAt",
+      "dueAt",
+      "updatedAt",
+      "resultAvailable",
+      "resultExpiresAt",
+      "immutableLedgerScopeNote",
+      "timeline",
+      "auditRef"
+    ],
+    "enums": {
+      "type": [
+        "ACCESS",
+        "CORRECTION",
+        "EXPORT",
+        "RESTRICTION",
+        "DELETION"
+      ]
+    },
+    "routes": [
+      "POST /privacy/requests"
+    ]
+  },
+  {
+    "module": "lib/api/privacy-requests.ts",
+    "schema": "PrivacyIdentityChallenge",
+    "required": [
+      "id",
+      "userId",
+      "walletAddress",
+      "network",
+      "message",
+      "expiresAt"
+    ],
+    "routes": [
+      "POST /privacy/step-up/challenges"
+    ]
+  },
+  {
+    "module": "lib/api/privacy-requests.ts",
+    "schema": "PrivacyIdentityConfirmation",
+    "required": [
+      "grantId",
+      "userId",
+      "verifiedAt",
+      "expiresAt",
+      "auditRef"
+    ],
+    "routes": [
+      "POST /privacy/step-up/verify"
+    ]
+  },
+  {
+    "module": "lib/api/privacy-requests.ts",
+    "schema": "PrivacyRequestResult",
+    "required": [
+      "requestId",
+      "userId",
+      "downloadUrl",
+      "expiresAt",
+      "sha256",
+      "summary",
+      "auditRef"
+    ],
+    "routes": [
+      "POST /privacy/requests/{requestId}/result"
+    ]
   }
 ]

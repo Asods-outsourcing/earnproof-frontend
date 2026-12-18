@@ -2678,6 +2678,186 @@
           "409": { "description": "Stale version or terminal intent state" }
         }
       }
+    },
+    "/privacy/requests": {
+      "get": {
+        "operationId": "listPrivacyRequests",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Returns authoritative user-scoped privacy requests (access, correction, export, restriction, deletion), status timelines, statutory deadlines, and current step-up identity confirmation state.",
+        "responses": {
+          "200": {
+            "description": "Authoritative privacy request workspace state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequestListResponse"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Access denied" },
+          "404": { "description": "Privacy request endpoint not found" }
+        }
+      },
+      "post": {
+        "operationId": "createPrivacyRequest",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Creates a user privacy request with Idempotency-Key replay protection. Deletion requests cover mutable off-chain records only and never promise erasure of immutable ledger data.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePrivacyRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created privacy request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequestRecord"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Identity confirmation or authorization required" },
+          "409": { "description": "Duplicate open privacy request conflict" }
+        }
+      }
+    },
+    "/privacy/step-up/challenges": {
+      "post": {
+        "operationId": "createPrivacyIdentityChallenge",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Issues a single-use wallet signing challenge for privacy identity confirmation.",
+        "responses": {
+          "200": {
+            "description": "Server-issued identity confirmation challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyIdentityChallenge"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Access denied" }
+        }
+      }
+    },
+    "/privacy/step-up/verify": {
+      "post": {
+        "operationId": "verifyPrivacyIdentityChallenge",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Verifies a signed privacy identity confirmation challenge and returns a short-lived server-owned authorization grant required for result retrieval.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyIdentityVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified privacy identity confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyIdentityConfirmation"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Verification denied" },
+          "409": { "description": "Challenge already consumed" },
+          "410": { "description": "Challenge expired" }
+        }
+      }
+    },
+    "/privacy/requests/{requestId}/result": {
+      "parameters": [
+        {
+          "name": "requestId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "retrievePrivacyRequestResult",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Issues a verified short-lived result artifact for a completed privacy request. Requires a recent server-verified identity confirmation grant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyResultRetrievalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verified privacy request result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyRequestResult"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Recent identity confirmation required" },
+          "404": { "description": "Privacy request not found" },
+          "409": { "description": "Privacy request result is not ready" },
+          "410": { "description": "Result or identity confirmation expired" }
+        }
+      }
     }
   },
   "components": {
@@ -5297,6 +5477,218 @@
           "auditRef": {
             "type": "string"
           }
+        }
+      },
+      "PrivacyRequestTimelineEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "occurredAt",
+          "summary"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "IDENTITY_CONFIRMED",
+              "IN_REVIEW",
+              "PROCESSING",
+              "READY",
+              "COMPLETED",
+              "PARTIALLY_COMPLETED",
+              "REJECTED",
+              "EXPIRED",
+              "CANCELLED"
+            ]
+          },
+          "occurredAt": { "type": "string", "format": "date-time" },
+          "summary": { "type": "string" }
+        }
+      },
+      "PrivacyRequestRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "type",
+          "status",
+          "submittedAt",
+          "dueAt",
+          "updatedAt",
+          "resultAvailable",
+          "resultExpiresAt",
+          "immutableLedgerScopeNote",
+          "timeline",
+          "auditRef"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ACCESS",
+              "CORRECTION",
+              "EXPORT",
+              "RESTRICTION",
+              "DELETION"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SUBMITTED",
+              "IDENTITY_CONFIRMED",
+              "IN_REVIEW",
+              "PROCESSING",
+              "READY",
+              "COMPLETED",
+              "PARTIALLY_COMPLETED",
+              "REJECTED",
+              "EXPIRED",
+              "CANCELLED"
+            ]
+          },
+          "submittedAt": { "type": "string", "format": "date-time" },
+          "dueAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "resultAvailable": { "type": "boolean" },
+          "resultExpiresAt": { "type": "string", "format": "date-time", "nullable": true },
+          "immutableLedgerScopeNote": { "type": "string", "nullable": true },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRequestTimelineEvent"
+            }
+          },
+          "auditRef": { "type": "string" }
+        }
+      },
+      "PrivacyIdentityConfirmation": {
+        "type": "object",
+        "required": [
+          "grantId",
+          "userId",
+          "verifiedAt",
+          "expiresAt",
+          "auditRef"
+        ],
+        "properties": {
+          "grantId": { "type": "string" },
+          "userId": { "type": "string" },
+          "verifiedAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "auditRef": { "type": "string" }
+        }
+      },
+      "PrivacyIdentityChallenge": {
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "walletAddress",
+          "network",
+          "message",
+          "expiresAt"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string" },
+          "walletAddress": { "type": "string", "pattern": "^G[A-Z2-7]{55}$" },
+          "network": { "type": "string", "enum": ["testnet", "public"] },
+          "message": { "type": "string" },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PrivacyIdentityVerifyRequest": {
+        "type": "object",
+        "required": [
+          "challengeId",
+          "signature",
+          "network"
+        ],
+        "properties": {
+          "challengeId": { "type": "string" },
+          "signature": { "type": "string" },
+          "network": { "type": "string", "enum": ["testnet", "public"] }
+        }
+      },
+      "CreatePrivacyRequestInput": {
+        "type": "object",
+        "required": [
+          "type",
+          "details",
+          "acknowledgedImmutableLedger"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ACCESS",
+              "CORRECTION",
+              "EXPORT",
+              "RESTRICTION",
+              "DELETION"
+            ]
+          },
+          "details": { "type": "string" },
+          "acknowledgedImmutableLedger": { "type": "boolean" }
+        }
+      },
+      "PrivacyRequestListResponse": {
+        "type": "object",
+        "required": [
+          "userId",
+          "requests",
+          "identityConfirmation",
+          "auditRef"
+        ],
+        "properties": {
+          "userId": { "type": "string" },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrivacyRequestRecord"
+            }
+          },
+          "identityConfirmation": {
+            "$ref": "#/components/schemas/PrivacyIdentityConfirmation",
+            "nullable": true
+          },
+          "auditRef": { "type": "string" }
+        }
+      },
+      "PrivacyResultRetrievalRequest": {
+        "type": "object",
+        "required": [
+          "identityGrantId"
+        ],
+        "properties": {
+          "identityGrantId": { "type": "string" }
+        }
+      },
+      "PrivacyRequestResult": {
+        "type": "object",
+        "required": [
+          "requestId",
+          "userId",
+          "downloadUrl",
+          "expiresAt",
+          "sha256",
+          "summary",
+          "auditRef"
+        ],
+        "properties": {
+          "requestId": { "type": "string" },
+          "userId": { "type": "string" },
+          "downloadUrl": { "type": "string", "nullable": true },
+          "expiresAt": { "type": "string", "format": "date-time" },
+          "sha256": { "type": "string", "nullable": true },
+          "summary": { "type": "string" },
+          "auditRef": { "type": "string" }
         }
       }
     }

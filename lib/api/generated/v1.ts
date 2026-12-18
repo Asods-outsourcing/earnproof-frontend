@@ -605,3 +605,75 @@ export interface ProofActivationAcknowledgementEvidence {
   staleAfter: string;
   auditRef: string;
 }
+
+export interface PrivacyRequestTimelineEvent {
+  id: string;
+  status: "SUBMITTED" | "IDENTITY_CONFIRMED" | "IN_REVIEW" | "PROCESSING" | "READY" | "COMPLETED" | "PARTIALLY_COMPLETED" | "REJECTED" | "EXPIRED" | "CANCELLED";
+  occurredAt: string;
+  summary: string;
+}
+
+export interface PrivacyRequestRecord {
+  id: string;
+  userId: string;
+  type: "ACCESS" | "CORRECTION" | "EXPORT" | "RESTRICTION" | "DELETION";
+  status: "SUBMITTED" | "IDENTITY_CONFIRMED" | "IN_REVIEW" | "PROCESSING" | "READY" | "COMPLETED" | "PARTIALLY_COMPLETED" | "REJECTED" | "EXPIRED" | "CANCELLED";
+  submittedAt: string;
+  dueAt: string;
+  updatedAt: string;
+  resultAvailable: boolean;
+  resultExpiresAt: string | null;
+  immutableLedgerScopeNote: string | null;
+  timeline: Array<PrivacyRequestTimelineEvent>;
+  auditRef: string;
+}
+
+export interface PrivacyIdentityConfirmation {
+  grantId: string;
+  userId: string;
+  verifiedAt: string;
+  expiresAt: string;
+  auditRef: string;
+}
+
+export interface PrivacyIdentityChallenge {
+  id: string;
+  userId: string;
+  walletAddress: string;
+  network: "testnet" | "public";
+  message: string;
+  expiresAt: string;
+}
+
+export interface PrivacyIdentityVerifyRequest {
+  challengeId: string;
+  signature: string;
+  network: "testnet" | "public";
+}
+
+export interface CreatePrivacyRequestInput {
+  type: "ACCESS" | "CORRECTION" | "EXPORT" | "RESTRICTION" | "DELETION";
+  details: string;
+  acknowledgedImmutableLedger: boolean;
+}
+
+export interface PrivacyRequestListResponse {
+  userId: string;
+  requests: Array<PrivacyRequestRecord>;
+  identityConfirmation: PrivacyIdentityConfirmation | null;
+  auditRef: string;
+}
+
+export interface PrivacyResultRetrievalRequest {
+  identityGrantId: string;
+}
+
+export interface PrivacyRequestResult {
+  requestId: string;
+  userId: string;
+  downloadUrl: string | null;
+  expiresAt: string;
+  sha256: string | null;
+  summary: string;
+  auditRef: string;
+}
