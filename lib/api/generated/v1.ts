@@ -530,3 +530,51 @@ export interface OrganizationArchiveResult {
   auditRef: string;
   archivedAt: string;
 }
+
+export interface ProofLineageNode {
+  proofId: string;
+  issuerId: string;
+  type: "MINIMUM_INCOME" | "PAYMENT_RECEIPT" | "RECURRING_INCOME";
+  linkedAt: string;
+  immutable: boolean;
+}
+
+export interface ProofRenewalIntent {
+  id: string;
+  tenantId: string;
+  network: "testnet" | "public";
+  predecessorId: string;
+  predecessorType: "MINIMUM_INCOME" | "PAYMENT_RECEIPT" | "RECURRING_INCOME";
+  status: "OPEN" | "COMPLETED" | "CANCELLED" | "EXPIRED";
+  version: number;
+  expiresAt: string;
+  createdAt: string;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  successorId: string | null;
+  auditRef: string;
+}
+
+export interface ProofLineageRecord {
+  proofId: string;
+  tenantId: string;
+  network: "testnet" | "public";
+  version: number;
+  predecessor: ProofLineageNode | null;
+  successor: ProofLineageNode | null;
+  activeIntent: ProofRenewalIntent | null;
+  auditRef: string;
+}
+
+export interface ProofRenewalIntentRequest {
+  tenantId: string;
+  network: "testnet" | "public";
+  predecessorType: "MINIMUM_INCOME" | "PAYMENT_RECEIPT" | "RECURRING_INCOME";
+}
+
+export interface ProofRenewalCompleteRequest {
+  tenantId: string;
+  network: "testnet" | "public";
+  successorId: string;
+  successorType: "MINIMUM_INCOME" | "PAYMENT_RECEIPT" | "RECURRING_INCOME";
+}

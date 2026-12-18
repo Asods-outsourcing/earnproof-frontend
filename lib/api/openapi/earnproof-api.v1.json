@@ -2456,6 +2456,228 @@
           "410": { "description": "Export or step-up authorization expired" }
         }
       }
+    },
+    "/proofs/{proofId}/lineage": {
+      "parameters": [
+        {
+          "name": "proofId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getProofLineage",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Returns authoritative tenant- and network-scoped predecessor/successor lineage and any open renewal intent for a proof.",
+        "responses": {
+          "200": {
+            "description": "Authoritative proof lineage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofLineageRecord"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Tenant or proof access denied" },
+          "404": { "description": "Proof or lineage endpoint not found" }
+        }
+      }
+    },
+    "/proofs/{proofId}/renewals": {
+      "parameters": [
+        {
+          "name": "proofId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createProofRenewalIntent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Creates or idempotently recovers a server-backed renewal intent bound to tenant, network, and immutable predecessor reference. Retries with the same Idempotency-Key never create duplicate successors.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofRenewalIntentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authoritative renewal intent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofRenewalIntent"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Not authorized to renew this proof" },
+          "404": { "description": "Proof or endpoint not found" },
+          "409": { "description": "Proof already renewed, revoked, or conflicting intent exists" }
+        }
+      }
+    },
+    "/proofs/{proofId}/renewals/{intentId}/complete": {
+      "parameters": [
+        {
+          "name": "proofId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "intentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "completeProofRenewalIntent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Atomically binds a newly created compatible successor proof to an open renewal intent with If-Match optimistic concurrency and Idempotency-Key replay protection, leaving the predecessor immutable.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofRenewalCompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed lineage record with linked successor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofLineageRecord"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Not authorized to complete renewal" },
+          "404": { "description": "Renewal intent not found" },
+          "409": { "description": "Stale version, duplicate successor, or cycle detected" },
+          "410": { "description": "Renewal intent expired" }
+        }
+      }
+    },
+    "/proofs/{proofId}/renewals/{intentId}/cancel": {
+      "parameters": [
+        {
+          "name": "proofId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "intentId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "cancelProofRenewalIntent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Cancels an open proof renewal intent with If-Match optimistic concurrency.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed cancelled renewal intent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofRenewalIntent"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Not authorized to cancel renewal" },
+          "404": { "description": "Renewal intent not found" },
+          "409": { "description": "Stale version or terminal intent state" }
+        }
+      }
     }
   },
   "components": {
@@ -4735,6 +4957,226 @@
           "archivedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ProofLineageNode": {
+        "type": "object",
+        "required": [
+          "proofId",
+          "issuerId",
+          "type",
+          "linkedAt",
+          "immutable"
+        ],
+        "properties": {
+          "proofId": {
+            "type": "string"
+          },
+          "issuerId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MINIMUM_INCOME",
+              "PAYMENT_RECEIPT",
+              "RECURRING_INCOME"
+            ]
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "immutable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProofRenewalIntent": {
+        "type": "object",
+        "required": [
+          "id",
+          "tenantId",
+          "network",
+          "predecessorId",
+          "predecessorType",
+          "status",
+          "version",
+          "expiresAt",
+          "createdAt",
+          "completedAt",
+          "cancelledAt",
+          "successorId",
+          "auditRef"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          },
+          "predecessorId": {
+            "type": "string"
+          },
+          "predecessorType": {
+            "type": "string",
+            "enum": [
+              "MINIMUM_INCOME",
+              "PAYMENT_RECEIPT",
+              "RECURRING_INCOME"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "COMPLETED",
+              "CANCELLED",
+              "EXPIRED"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "successorId": {
+            "type": "string",
+            "nullable": true
+          },
+          "auditRef": {
+            "type": "string"
+          }
+        }
+      },
+      "ProofLineageRecord": {
+        "type": "object",
+        "required": [
+          "proofId",
+          "tenantId",
+          "network",
+          "version",
+          "predecessor",
+          "successor",
+          "activeIntent",
+          "auditRef"
+        ],
+        "properties": {
+          "proofId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "predecessor": {
+            "$ref": "#/components/schemas/ProofLineageNode",
+            "nullable": true
+          },
+          "successor": {
+            "$ref": "#/components/schemas/ProofLineageNode",
+            "nullable": true
+          },
+          "activeIntent": {
+            "$ref": "#/components/schemas/ProofRenewalIntent",
+            "nullable": true
+          },
+          "auditRef": {
+            "type": "string"
+          }
+        }
+      },
+      "ProofRenewalIntentRequest": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "network",
+          "predecessorType"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          },
+          "predecessorType": {
+            "type": "string",
+            "enum": [
+              "MINIMUM_INCOME",
+              "PAYMENT_RECEIPT",
+              "RECURRING_INCOME"
+            ]
+          }
+        }
+      },
+      "ProofRenewalCompleteRequest": {
+        "type": "object",
+        "required": [
+          "tenantId",
+          "network",
+          "successorId",
+          "successorType"
+        ],
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          },
+          "successorId": {
+            "type": "string"
+          },
+          "successorType": {
+            "type": "string",
+            "enum": [
+              "MINIMUM_INCOME",
+              "PAYMENT_RECEIPT",
+              "RECURRING_INCOME"
+            ]
           }
         }
       }

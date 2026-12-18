@@ -734,5 +734,54 @@
     "routes": [
       "POST /organizations/{organizationId}/archive"
     ]
+  },
+  {
+    "module": "lib/proof-renewal/store.ts",
+    "schema": "ProofLineageRecord",
+    "required": [
+      "proofId",
+      "tenantId",
+      "network",
+      "version",
+      "predecessor",
+      "successor",
+      "activeIntent",
+      "auditRef"
+    ],
+    "routes": [
+      "GET /proofs/{proofId}/lineage",
+      "POST /proofs/{proofId}/renewals/{intentId}/complete"
+    ]
+  },
+  {
+    "module": "lib/proof-renewal/store.ts",
+    "schema": "ProofRenewalIntent",
+    "required": [
+      "id",
+      "tenantId",
+      "network",
+      "predecessorId",
+      "predecessorType",
+      "status",
+      "version",
+      "expiresAt",
+      "createdAt",
+      "completedAt",
+      "cancelledAt",
+      "successorId",
+      "auditRef"
+    ],
+    "enums": {
+      "status": [
+        "OPEN",
+        "COMPLETED",
+        "CANCELLED",
+        "EXPIRED"
+      ]
+    },
+    "routes": [
+      "POST /proofs/{proofId}/renewals",
+      "POST /proofs/{proofId}/renewals/{intentId}/cancel"
+    ]
   }
 ]

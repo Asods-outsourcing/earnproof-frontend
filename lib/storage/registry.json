@@ -311,12 +311,11 @@
       "schemaVersion": 1,
       "owner": "lib/proof-renewal/store.ts",
       "accessors": [
-        "lib/proof-renewal/store.ts",
         "lib/sessions/logout.ts"
       ],
-      "retention": "Kept per account until browser data is cleared.",
-      "cleanup": "Invalid shapes are discarded on read.",
-      "description": "Predecessor and successor proof links. user-scoped by account id."
+      "retention": "Deprecated legacy key; no longer read or written. Purged on logout.",
+      "cleanup": "Removed by purgeRevokedSession() on logout.",
+      "description": "Legacy predecessor and successor proof links (#168). Replaced by server-backed lineage records in #316."
     },
     {
       "id": "ORGANIZATION_EXPORTS",
