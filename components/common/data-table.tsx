@@ -7,6 +7,7 @@ export type SortDirection = "ascending" | "descending";
 interface DataTableProps {
   caption: string;
   children: ReactNode;
+  density?: 'compact' | 'normal' | 'comfortable';
 }
 
 /**
@@ -14,10 +15,16 @@ interface DataTableProps {
  * `data-allow-horizontal-scroll` is the repo's sanctioned opt-in for
  * genuinely wide data tables (see e2e/accessibility/fixtures/display-modes.ts).
  */
-export function DataTable({ caption, children }: DataTableProps) {
+export function DataTable({ caption, children, density = 'normal' }: DataTableProps) {
+  const densityClass = {
+    compact: 'text-xs',
+    normal: 'text-sm',
+    comfortable: 'text-base',
+  }[density];
+
   return (
     <div className="overflow-x-auto" data-allow-horizontal-scroll>
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className={`w-full min-w-[640px] text-left ${densityClass}`}>
         <caption className="sr-only">{caption}</caption>
         {children}
       </table>
@@ -42,20 +49,32 @@ interface DataTableHeadCellProps {
   sortDirection?: SortDirection;
   onSort?: () => void;
   className?: string;
+  columnId?: string;
+  isVisible?: boolean;
+  onVisibilityChange?: (columnId: string, visible: boolean) => void;
 }
 
 /**
  * A column header. When `onSort` is provided, the header becomes a button
  * announcing its current sort state via aria-sort on the <th> itself, which
  * is the correct semantic location for that attribute (not on the button).
+ * 
+ * When `columnId` and `onVisibilityChange` are provided, adds a visibility toggle.
  */
 export function DataTableHeadCell({
   children,
   sortDirection,
   onSort,
   className = "",
+  columnId,
+  isVisible,
+  onVisibilityChange,
 }: DataTableHeadCellProps) {
   const ariaSort = onSort ? sortDirection ?? "none" : undefined;
+
+  if (isVisible === false) {
+    return null;
+  }
 
   return (
     <th scope="col" className={`px-4 py-2 ${className}`} aria-sort={ariaSort}>
@@ -91,10 +110,18 @@ export function DataTableRow({ children }: { children: ReactNode }) {
 export function DataTableCell({
   children,
   className = "",
+  columnId,
+  isVisible,
 }: {
   children: ReactNode;
   className?: string;
+  columnId?: string;
+  isVisible?: boolean;
 }) {
+  if (isVisible === false) {
+    return null;
+  }
+
   return <td className={`px-4 py-3 align-top ${className}`}>{children}</td>;
 }
 
@@ -160,23 +187,28 @@ export function DataTablePagination({
 }
 
 /**
- * Manages controlled sort state (key + direction) and client-side pagination
- * over an already-fetched array, following this app's pattern of lifting
- * mutable state out of dumb list components. The primitives above stay
- * stateless; this hook is the "controlled sorting/selection contract" the
- * table primitives are built around.
+ * Manages controlled sort state (key + direction), client-side pagination,
+ * density, and column visibility over an already-fetched array, following this
+ * app's pattern of lifting mutable state out of dumb list components. The
+ * primitives above stay stateless; this hook is the "controlled sorting/selection
+ * contract" the table primitives are built around.
  */
 export function useDataTableState<T>(
   items: T[],
   options: {
     pageSize?: number;
     getSortValue?: (item: T, sortKey: string) => string;
+    tableId?: string;
+    requiredColumns?: string[];
+    allColumnIds?: string[];
   } = {}
 ) {
   const pageSize = options.pageSize ?? 10;
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>("ascending");
   const [page, setPage] = useState(1);
+  const [density, setDensity] = useState<'compact' | 'normal' | 'comfortable'>('normal');
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>({});
 
   const toggleSort = (key: string) => {
     if (sortKey !== key) {
@@ -186,6 +218,13 @@ export function useDataTableState<T>(
       setSortDirection((prev) => (prev === "ascending" ? "descending" : "ascending"));
     }
     setPage(1);
+  };
+
+  const toggleColumnVisibility = (columnId: string) => {
+    setVisibleColumns((prev) => ({
+      ...prev,
+      [columnId]: !prev[columnId],
+    }));
   };
 
   const sortedItems =
@@ -213,5 +252,9 @@ export function useDataTableState<T>(
     pageCount,
     setPage,
     pageItems,
+    density,
+    setDensity,
+    visibleColumns,
+    toggleColumnVisibility,
   };
 }
