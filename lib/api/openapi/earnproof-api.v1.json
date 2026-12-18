@@ -5179,6 +5179,125 @@
             ]
           }
         }
+      },
+      "ActivationAcknowledger": {
+        "type": "object",
+        "required": [
+          "acknowledgerId",
+          "role",
+          "label"
+        ],
+        "properties": {
+          "acknowledgerId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "ISSUER",
+              "SUBJECT",
+              "ORGANIZATION_ADMIN",
+              "WITNESS"
+            ]
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "ActivationCommitment": {
+        "type": "object",
+        "required": [
+          "acknowledgerId",
+          "proofId",
+          "network",
+          "commitmentHash",
+          "committedAt"
+        ],
+        "properties": {
+          "acknowledgerId": {
+            "type": "string"
+          },
+          "proofId": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          },
+          "commitmentHash": {
+            "type": "string"
+          },
+          "committedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProofActivationAcknowledgementEvidence": {
+        "type": "object",
+        "required": [
+          "proofId",
+          "network",
+          "requiredThreshold",
+          "requiredAcknowledgers",
+          "commitments",
+          "activatesAt",
+          "activationDeadlineAt",
+          "observedAt",
+          "staleAfter",
+          "auditRef"
+        ],
+        "properties": {
+          "proofId": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          },
+          "requiredThreshold": {
+            "type": "integer"
+          },
+          "requiredAcknowledgers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivationAcknowledger"
+            }
+          },
+          "commitments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivationCommitment"
+            }
+          },
+          "activatesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "activationDeadlineAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "staleAfter": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "auditRef": {
+            "type": "string"
+          }
+        }
       }
     }
   }

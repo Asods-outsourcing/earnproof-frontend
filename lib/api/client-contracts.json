@@ -783,5 +783,22 @@
       "POST /proofs/{proofId}/renewals",
       "POST /proofs/{proofId}/renewals/{intentId}/cancel"
     ]
+  },
+  {
+    "module": "lib/proofs/activation-acknowledgement.ts",
+    "schema": "ProofActivationAcknowledgementEvidence",
+    "required": [
+      "proofId",
+      "network",
+      "requiredThreshold",
+      "requiredAcknowledgers",
+      "commitments",
+      "activatesAt",
+      "activationDeadlineAt",
+      "observedAt",
+      "staleAfter",
+      "auditRef"
+    ],
+    "routes": []
   }
 ]

@@ -578,3 +578,30 @@ export interface ProofRenewalCompleteRequest {
   successorId: string;
   successorType: "MINIMUM_INCOME" | "PAYMENT_RECEIPT" | "RECURRING_INCOME";
 }
+
+export interface ActivationAcknowledger {
+  acknowledgerId: string;
+  role: "ISSUER" | "SUBJECT" | "ORGANIZATION_ADMIN" | "WITNESS";
+  label: string;
+}
+
+export interface ActivationCommitment {
+  acknowledgerId: string;
+  proofId: string;
+  network: "testnet" | "public";
+  commitmentHash: string;
+  committedAt: string;
+}
+
+export interface ProofActivationAcknowledgementEvidence {
+  proofId: string;
+  network: "testnet" | "public";
+  requiredThreshold: number;
+  requiredAcknowledgers: Array<ActivationAcknowledger>;
+  commitments: Array<ActivationCommitment>;
+  activatesAt: string;
+  activationDeadlineAt: string | null;
+  observedAt: string;
+  staleAfter: string;
+  auditRef: string;
+}
