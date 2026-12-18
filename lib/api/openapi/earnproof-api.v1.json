@@ -2076,6 +2076,386 @@
           }
         ]
       }
+    },
+    "/organizations/{organizationId}/archival/preflight": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getOrganizationArchivalPreflight",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Returns authoritative server-side archival readiness, active blocking resources, latest export job state, active step-up authorization state, organization version, and audit reference for the organization.",
+        "responses": {
+          "200": {
+            "description": "Authoritative archival preflight state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationArchivalPreflight"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Organization access denied" },
+          "404": { "description": "Organization or endpoint not found" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/exports": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createOrganizationExportJob",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Starts a server-side organization archival export job. Requires an Idempotency-Key header. Never manufactures READY state client-side.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authoritative export job state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExportJob"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Export job accepted and queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExportJob"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Organization access denied" },
+          "404": { "description": "Organization or endpoint not found" },
+          "409": { "description": "Active export job conflict or idempotency mismatch" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/exports/{exportId}": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "exportId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getOrganizationExportJob",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Returns authoritative server-side progress, expiry, and audit reference for an organization export job.",
+        "responses": {
+          "200": {
+            "description": "Authoritative export job state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExportJob"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Organization access denied" },
+          "404": { "description": "Export job not found" },
+          "410": { "description": "Export job expired" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/exports/{exportId}/cancel": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "exportId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "cancelOrganizationExportJob",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Cancels an in-progress organization export job with optimistic concurrency via If-Match and returns the confirmed CANCELLED state with an audit reference.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed cancelled export job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExportJob"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Organization access denied" },
+          "404": { "description": "Export job not found" },
+          "409": { "description": "Stale version or terminal job state" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/exports/{exportId}/download": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "exportId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createOrganizationExportDownload",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Issues a short-lived server-signed download reference for a READY, unexpired organization export job. Expired or non-READY exports fail closed with 410 or 409.",
+        "responses": {
+          "200": {
+            "description": "Verified download reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationExportDownload"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Organization access denied" },
+          "404": { "description": "Export job not found" },
+          "409": { "description": "Export is not READY" },
+          "410": { "description": "Export has expired" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/archival/step-up/challenges": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "createOrganizationArchivalStepUpChallenge",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Issues a single-use step-up authentication challenge bound to the organization, action, wallet, and Stellar network.",
+        "responses": {
+          "200": {
+            "description": "Server-issued step-up challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationStepUpChallenge"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Organization access denied" },
+          "404": { "description": "Organization or endpoint not found" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/archival/step-up/verify": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "verifyOrganizationArchivalStepUp",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Verifies a signed step-up challenge and returns a server-owned step-up authorization grant with expiry and audit reference.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationStepUpVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Server-verified step-up authorization state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationStepUpState"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Step-up verification denied" },
+          "409": { "description": "Challenge already consumed or replayed" },
+          "410": { "description": "Challenge expired" }
+        }
+      }
+    },
+    "/organizations/{organizationId}/archive": {
+      "parameters": [
+        {
+          "name": "organizationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "archiveOrganization",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Archives an organization after verifying server-side preflight eligibility, an unexpired READY export job, a valid step-up authorization grant, exact typed confirmation, and optimistic concurrency via If-Match.",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationArchiveRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed archival result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationArchiveResult"
+                }
+              }
+            }
+          },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "Organization archival denied or step-up required" },
+          "404": { "description": "Organization or endpoint not found" },
+          "409": { "description": "Stale organization version, active blockers, or non-READY export" },
+          "410": { "description": "Export or step-up authorization expired" }
+        }
+      }
     }
   },
   "components": {
@@ -4022,6 +4402,339 @@
               "testnet",
               "public"
             ]
+          }
+        }
+      },
+      "ArchivalBlocker": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "label"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ACTIVE_ISSUER",
+              "ACTIVE_WEBHOOK",
+              "PENDING_APPROVAL",
+              "ACTIVE_API_KEY"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationExportJob": {
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "status",
+          "version",
+          "progressPercent",
+          "stage",
+          "requestedAt",
+          "updatedAt",
+          "readyAt",
+          "expiresAt",
+          "cancelledAt",
+          "failureReason",
+          "auditRef"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "PROCESSING",
+              "READY",
+              "FAILED",
+              "EXPIRED",
+              "CANCELLED"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "progressPercent": {
+            "type": "integer"
+          },
+          "stage": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "failureReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "auditRef": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationExportDownload": {
+        "type": "object",
+        "required": [
+          "exportId",
+          "organizationId",
+          "downloadUrl",
+          "expiresAt",
+          "sha256",
+          "contentType",
+          "byteSize",
+          "auditRef"
+        ],
+        "properties": {
+          "exportId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "downloadUrl": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "byteSize": {
+            "type": "integer"
+          },
+          "auditRef": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationStepUpState": {
+        "type": "object",
+        "required": [
+          "grantId",
+          "organizationId",
+          "action",
+          "verifiedAt",
+          "expiresAt",
+          "auditRef"
+        ],
+        "properties": {
+          "grantId": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "organization.archive"
+            ]
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "auditRef": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationStepUpChallenge": {
+        "type": "object",
+        "required": [
+          "id",
+          "organizationId",
+          "action",
+          "walletAddress",
+          "network",
+          "message",
+          "expiresAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "organizationId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "organization.archive"
+            ]
+          },
+          "walletAddress": {
+            "type": "string",
+            "pattern": "^G[A-Z2-7]{55}$"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrganizationStepUpVerifyRequest": {
+        "type": "object",
+        "required": [
+          "challengeId",
+          "signature",
+          "network"
+        ],
+        "properties": {
+          "challengeId": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "public"
+            ]
+          }
+        }
+      },
+      "OrganizationArchivalPreflight": {
+        "type": "object",
+        "required": [
+          "organizationId",
+          "organizationVersion",
+          "eligible",
+          "blockers",
+          "latestExport",
+          "stepUp",
+          "retentionDays",
+          "auditRef",
+          "checkedAt"
+        ],
+        "properties": {
+          "organizationId": {
+            "type": "string"
+          },
+          "organizationVersion": {
+            "type": "integer"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivalBlocker"
+            }
+          },
+          "latestExport": {
+            "$ref": "#/components/schemas/OrganizationExportJob",
+            "nullable": true
+          },
+          "stepUp": {
+            "$ref": "#/components/schemas/OrganizationStepUpState",
+            "nullable": true
+          },
+          "retentionDays": {
+            "type": "integer"
+          },
+          "auditRef": {
+            "type": "string"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrganizationArchiveRequest": {
+        "type": "object",
+        "required": [
+          "exportJobId",
+          "stepUpGrantId",
+          "typedConfirmation"
+        ],
+        "properties": {
+          "exportJobId": {
+            "type": "string"
+          },
+          "stepUpGrantId": {
+            "type": "string"
+          },
+          "typedConfirmation": {
+            "type": "string"
+          }
+        }
+      },
+      "OrganizationArchiveResult": {
+        "type": "object",
+        "required": [
+          "organization",
+          "auditRef",
+          "archivedAt"
+        ],
+        "properties": {
+          "organization": {
+            "$ref": "#/components/schemas/Organization"
+          },
+          "auditRef": {
+            "type": "string"
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

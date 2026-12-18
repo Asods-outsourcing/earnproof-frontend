@@ -232,7 +232,6 @@ export interface Organization {
   slug: string;
   website?: string | null;
   status: "ACTIVE" | "PENDING" | "SUSPENDED" | "REVOKED" | "DELETED";
-  createdAt?: string | null;
 }
 
 export interface ApiKey {
@@ -448,4 +447,86 @@ export interface WalletRotationProofRequest {
   challengeId: string;
   signature: string;
   network: "testnet" | "public";
+}
+
+export interface ArchivalBlocker {
+  kind: "ACTIVE_ISSUER" | "ACTIVE_WEBHOOK" | "PENDING_APPROVAL" | "ACTIVE_API_KEY";
+  id: string;
+  label: string;
+}
+
+export interface OrganizationExportJob {
+  id: string;
+  organizationId: string;
+  status: "QUEUED" | "PROCESSING" | "READY" | "FAILED" | "EXPIRED" | "CANCELLED";
+  version: number;
+  progressPercent: number;
+  stage: string | null;
+  requestedAt: string;
+  updatedAt: string;
+  readyAt: string | null;
+  expiresAt: string | null;
+  cancelledAt: string | null;
+  failureReason: string | null;
+  auditRef: string;
+}
+
+export interface OrganizationExportDownload {
+  exportId: string;
+  organizationId: string;
+  downloadUrl: string;
+  expiresAt: string;
+  sha256: string;
+  contentType: string;
+  byteSize: number;
+  auditRef: string;
+}
+
+export interface OrganizationStepUpState {
+  grantId: string;
+  organizationId: string;
+  action: "organization.archive";
+  verifiedAt: string;
+  expiresAt: string;
+  auditRef: string;
+}
+
+export interface OrganizationStepUpChallenge {
+  id: string;
+  organizationId: string;
+  action: "organization.archive";
+  walletAddress: string;
+  network: "testnet" | "public";
+  message: string;
+  expiresAt: string;
+}
+
+export interface OrganizationStepUpVerifyRequest {
+  challengeId: string;
+  signature: string;
+  network: "testnet" | "public";
+}
+
+export interface OrganizationArchivalPreflight {
+  organizationId: string;
+  organizationVersion: number;
+  eligible: boolean;
+  blockers: Array<ArchivalBlocker>;
+  latestExport: OrganizationExportJob | null;
+  stepUp: OrganizationStepUpState | null;
+  retentionDays: number;
+  auditRef: string;
+  checkedAt: string;
+}
+
+export interface OrganizationArchiveRequest {
+  exportJobId: string;
+  stepUpGrantId: string;
+  typedConfirmation: string;
+}
+
+export interface OrganizationArchiveResult {
+  organization: Organization;
+  auditRef: string;
+  archivedAt: string;
 }

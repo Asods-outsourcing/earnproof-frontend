@@ -622,5 +622,117 @@
       "network"
     ],
     "routes": []
+  },
+  {
+    "module": "lib/organization-archival/store.ts",
+    "schema": "OrganizationArchivalPreflight",
+    "required": [
+      "organizationId",
+      "organizationVersion",
+      "eligible",
+      "blockers",
+      "latestExport",
+      "stepUp",
+      "retentionDays",
+      "auditRef",
+      "checkedAt"
+    ],
+    "routes": [
+      "GET /organizations/{organizationId}/archival/preflight"
+    ]
+  },
+  {
+    "module": "lib/organization-archival/store.ts",
+    "schema": "OrganizationExportJob",
+    "required": [
+      "id",
+      "organizationId",
+      "status",
+      "version",
+      "progressPercent",
+      "stage",
+      "requestedAt",
+      "updatedAt",
+      "readyAt",
+      "expiresAt",
+      "cancelledAt",
+      "failureReason",
+      "auditRef"
+    ],
+    "enums": {
+      "status": [
+        "QUEUED",
+        "PROCESSING",
+        "READY",
+        "FAILED",
+        "EXPIRED",
+        "CANCELLED"
+      ]
+    },
+    "routes": [
+      "POST /organizations/{organizationId}/exports",
+      "GET /organizations/{organizationId}/exports/{exportId}",
+      "POST /organizations/{organizationId}/exports/{exportId}/cancel"
+    ]
+  },
+  {
+    "module": "lib/organization-archival/store.ts",
+    "schema": "OrganizationExportDownload",
+    "required": [
+      "exportId",
+      "organizationId",
+      "downloadUrl",
+      "expiresAt",
+      "sha256",
+      "contentType",
+      "byteSize",
+      "auditRef"
+    ],
+    "routes": [
+      "POST /organizations/{organizationId}/exports/{exportId}/download"
+    ]
+  },
+  {
+    "module": "lib/organization-archival/store.ts",
+    "schema": "OrganizationStepUpChallenge",
+    "required": [
+      "id",
+      "organizationId",
+      "action",
+      "walletAddress",
+      "network",
+      "message",
+      "expiresAt"
+    ],
+    "routes": [
+      "POST /organizations/{organizationId}/archival/step-up/challenges"
+    ]
+  },
+  {
+    "module": "lib/organization-archival/store.ts",
+    "schema": "OrganizationStepUpState",
+    "required": [
+      "grantId",
+      "organizationId",
+      "action",
+      "verifiedAt",
+      "expiresAt",
+      "auditRef"
+    ],
+    "routes": [
+      "POST /organizations/{organizationId}/archival/step-up/verify"
+    ]
+  },
+  {
+    "module": "lib/organization-archival/store.ts",
+    "schema": "OrganizationArchiveResult",
+    "required": [
+      "organization",
+      "auditRef",
+      "archivedAt"
+    ],
+    "routes": [
+      "POST /organizations/{organizationId}/archive"
+    ]
   }
 ]
