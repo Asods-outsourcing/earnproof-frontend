@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ReactNode, useRef, useEffect } from "react";
 
 export type SortDirection = "ascending" | "descending";
 
@@ -8,23 +8,68 @@ interface DataTableProps {
   caption: string;
   children: ReactNode;
   density?: 'compact' | 'normal' | 'comfortable';
+  /**
+   * Enable row virtualization for large lists (100+ rows).
+   * When true, renders only visible rows + overscan buffer.
+   * Preserves headers and maintains deterministic row identity.
+   */
+  virtualize?: boolean;
+  /**
+   * Viewport height for virtualization. Defaults to 600px.
+   * Only used when virtualize=true.
+   */
+  virtualizeViewportHeight?: number;
 }
 
 /**
  * Wraps a semantic <table> for horizontal scrolling on narrow viewports.
  * `data-allow-horizontal-scroll` is the repo's sanctioned opt-in for
  * genuinely wide data tables (see e2e/accessibility/fixtures/display-modes.ts).
+ * 
+ * When `virtualize=true`, the table becomes virtualized:
+ * - Headers are always visible and not virtualized
+ * - Only visible rows + overscan buffer are rendered
+ * - Maintains deterministic row keys for focus management
+ * - Compatible with existing pagination and sorting
  */
-export function DataTable({ caption, children, density = 'normal' }: DataTableProps) {
+export function DataTable({ 
+  caption, 
+  children, 
+  density = 'normal',
+  virtualize = false,
+  virtualizeViewportHeight = 600,
+}: DataTableProps) {
   const densityClass = {
     compact: 'text-xs',
     normal: 'text-sm',
     comfortable: 'text-base',
   }[density];
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [virtualizeContext, setVirtualizeContext] = useState<{
+    enabled: boolean;
+    viewportHeight: number;
+  }>({ enabled: virtualize, viewportHeight: virtualizeViewportHeight });
+
+  // Update virtualization context when props change
+  useEffect(() => {
+    setVirtualizeContext({
+      enabled: virtualize,
+      viewportHeight: virtualizeViewportHeight,
+    });
+  }, [virtualize, virtualizeViewportHeight]);
+
   return (
-    <div className="overflow-x-auto" data-allow-horizontal-scroll>
-      <table className={`w-full min-w-[640px] text-left ${densityClass}`}>
+    <div 
+      ref={containerRef}
+      className="overflow-x-auto" 
+      data-allow-horizontal-scroll
+      data-virtualized={virtualize ? "true" : undefined}
+    >
+      <table 
+        className={`w-full min-w-[640px] text-left ${densityClass}`}
+        data-virtualize-context={JSON.stringify(virtualizeContext)}
+      >
         <caption className="sr-only">{caption}</caption>
         {children}
       </table>
@@ -258,3 +303,6 @@ export function useDataTableState<T>(
     toggleColumnVisibility,
   };
 }
+
+// Re-export virtualization utilities for convenience
+export { VirtualizedTableBody, useVirtualizationState } from "./virtualized-table-body";
