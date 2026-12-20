@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
 import { ArtifactExport } from "@/components/proofs/artifact-export";
+import { ProofActivationEvidence } from "@/components/proofs/proof-activation-evidence";
 import { Timestamp } from "@/components/common/timestamp";
 import { PrintableProofSummary } from "@/components/verification/printable-proof-summary";
 import { ProvenianceChainDisplay } from "@/components/verification/provenance-chain-display";
 import { HashAlgorithmWarning } from "@/components/verification/hash-algorithm-warning";
 import { appConfig } from "@/config/app";
 import { buildCredentialExport, buildVerificationLinkExport } from "@/lib/credentials/export";
+import {
+  parseActivationEvidence,
+  type ProofActivationAcknowledgementEvidence,
+} from "@/lib/proofs/activation-acknowledgement";
 import { hasProvenance } from "@/lib/proofs/provenance-chain";
 import {
   defineMessages,
@@ -67,6 +72,7 @@ export type VerifyProofResponse = {
     expiresAt: string;
     revokedAt: string | null;
   };
+  activationEvidence?: ProofActivationAcknowledgementEvidence | null;
 };
 
 export const statusStyles: Record<VerifyProofResponse["status"], string> = {
@@ -90,6 +96,15 @@ export function VerificationPanel({ result }: { result: VerifyProofResponse | nu
   if (!result) {
     return null;
   }
+
+  const parsedActivationEvidence = result.activationEvidence
+    ? parseActivationEvidence(result.activationEvidence)
+    : null;
+  const activationEvidence =
+    parsedActivationEvidence &&
+    (!result.proof || parsedActivationEvidence.proofId === result.proof.id)
+      ? parsedActivationEvidence
+      : null;
 
   return (
     <div className="rounded-lg border border-white/10 bg-white/[0.04] p-5 print:border-none print:bg-transparent print:p-0">
@@ -169,6 +184,16 @@ export function VerificationPanel({ result }: { result: VerifyProofResponse | nu
                 title="Export verification link"
               />
             </div>
+
+            {/* Activation acknowledgement evidence when present (never overrides authoritative status) */}
+            {activationEvidence && (
+              <div className="mt-6 border-t border-white/10 pt-6">
+                <ProofActivationEvidence
+                  evidence={activationEvidence}
+                  authoritativeStatus={result.status}
+                />
+              </div>
+            )}
 
             {/* Provenance chain display when available */}
             {hasProvenance(result) && result.provenance && (
